@@ -1,10 +1,13 @@
 [project]
-name = "klicstudio-mcp-server"
+name = "iflow-mcp_krillinai-klicstudio-mcp-server"
 version = "0.1.0"
 description = "mcp for the klicstudio"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = [
     "httpx>=0.28.1",
     "mcp[cli]>=1.9.0",
 ]
+
+[project.scripts]
+iflow-mcp_krillinai-klicstudio-mcp-server = "klicstudio_mcp:main"

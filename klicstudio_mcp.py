@@ -29,10 +29,10 @@ mcp = FastMCP("KlicStudioConnector")
 SourceLanguage = Literal["zh_cn", "en", "ja", "tr", "de", "ko", "ru"]
 
 TranslationLanguage = Literal[
-    "zh_cn", "zh_tw", "en", "ja", "pinyin", "mid", "ms", "th", "vi", "fil", 
-    "ko", "ar", "fr", "de", "it", "ru", "pt", "es", "hi", "bn", "he", "fa", 
-    "af", "sv", "fi", "da", "no", "nl", "el", "uk", "hu", "pl", "tr", "sr", 
-    "hr", "cs", "sw", "yo", "ha", "am", "om", "is", "lb", "ca", "ro", "ro2", 
+    "zh_cn", "zh_tw", "en", "ja", "pinyin", "mid", "ms", "th", "vi", "fil",
+    "ko", "ar", "fr", "de", "it", "ru", "pt", "es", "hi", "bn", "he", "fa",
+    "af", "sv", "fi", "da", "no", "nl", "el", "uk", "hu", "pl", "tr", "sr",
+    "hr", "cs", "sw", "yo", "ha", "am", "om", "is", "lb", "ca", "ro", "ro2",
     "sk", "bs", "mk", "sl", "bg", "lv", "lt", "et", "mt", "sq"
 ]
 
@@ -41,8 +41,8 @@ async def _klicstudio_request(method: str, endpoint: str, **kwargs) -> httpx.Res
     """统一处理对 KlicStudio API 的请求"""
     async with httpx.AsyncClient(timeout=120.0) as client:
         url = f"{KLICSTUDIO_BASE_URL}{endpoint}"
-        
-        log_kwargs = {k: v for k, v in kwargs.items() if k != "files"} 
+
+        log_kwargs = {k: v for k, v in kwargs.items() if k != "files"}
         print(f"向 KlicStudio 发起请求: {method} {url} with {log_kwargs}")
 
         try:
@@ -95,7 +95,7 @@ async def set_klicstudio_base_url(ctx: Context, new_url: str) -> dict:
     """
     global KLICSTUDIO_BASE_URL
     previous_url = KLICSTUDIO_BASE_URL
-    
+
     if not (new_url.startswith("http://") or new_url.startswith("https://")):
         msg = "设置失败：URL 格式不正确，应以 http:// 或 https:// 开头。"
         ctx.error(msg)
@@ -132,7 +132,7 @@ async def get_klicstudio_system_config(ctx: Context) -> dict:
 async def update_klicstudio_system_config(ctx: Context, config_data: dict) -> dict:
     """
     更新 KlicStudio 系统配置。配置将被验证并保存到配置文件。
-    
+
     Args:
         config_data: 完整的配置数据字典，包含以下结构：
                     {
@@ -175,15 +175,15 @@ async def update_klicstudio_system_config(ctx: Context, config_data: dict) -> di
     try:
         ctx.info("准备更新 KlicStudio 系统配置...")
         ctx.info(f"配置数据: {config_data}")
-        
+
         response = await _klicstudio_request("POST", "/api/config", json=config_data)
         klicstudio_response = response.json()
-        
+
         if klicstudio_response.get("error") == 0:
             ctx.info("KlicStudio 系统配置更新成功")
         else:
             ctx.error(f"KlicStudio 系统配置更新失败: {klicstudio_response.get('msg', '未知错误')}")
-            
+
         return klicstudio_response
     except Exception as e:
         ctx.error(f"更新 KlicStudio 系统配置失败: {str(e)}")
@@ -198,7 +198,7 @@ async def update_klicstudio_llm_config(
 ) -> dict:
     """
     快速更新 KlicStudio 的 LLM 配置。这是一个便捷方法，只更新 LLM 相关配置。
-    
+
     Args:
         base_url: LLM API 的基础 URL
         api_key: LLM API 的密钥
@@ -211,16 +211,16 @@ async def update_klicstudio_llm_config(
         current_config_response = await get_klicstudio_system_config(ctx)
         if current_config_response.get("error") != 0:
             return current_config_response
-            
+
         # 更新 LLM 部分
         config_data = current_config_response["data"]
         config_data["llm"]["baseUrl"] = base_url
         config_data["llm"]["apiKey"] = api_key
         config_data["llm"]["model"] = model
-        
+
         # 提交更新
         return await update_klicstudio_system_config(ctx, config_data)
-        
+
     except Exception as e:
         ctx.error(f"快速更新 LLM 配置失败: {str(e)}")
         return {"error": 1, "msg": f"更新 LLM 配置失败: {str(e)}", "data": None}
@@ -241,12 +241,12 @@ async def upload_file_to_klicstudio(ctx: Context, server_accessible_file_path: s
     try:
         if not os.path.exists(server_accessible_file_path):
             return {"error": 1, "msg": f"文件未找到: {server_accessible_file_path}", "data": None}
-        
+
         file_name = os.path.basename(server_accessible_file_path)
-        
+
         with open(server_accessible_file_path, "rb") as f:
             file_content = f.read()
-            
+
         mime_type, _ = mimetypes.guess_type(server_accessible_file_path)
         if mime_type is None:
             if file_name.lower().endswith(('.mp4', '.mov', '.avi', '.mkv')):
@@ -255,9 +255,9 @@ async def upload_file_to_klicstudio(ctx: Context, server_accessible_file_path: s
                 mime_type = 'audio/mpeg' # 常用音频MIME
             else:
                 mime_type = 'application/octet-stream'
-            
+
         files_param = {"file": (file_name, file_content, mime_type)}
-        
+
         ctx.info(f"准备上传文件: {file_name} (MIME: {mime_type}) 到 KlicStudio...")
         response = await _klicstudio_request("POST", "/api/file", files=files_param)
         klicstudio_response = response.json()
@@ -266,7 +266,7 @@ async def upload_file_to_klicstudio(ctx: Context, server_accessible_file_path: s
             klicstudio_response["data"]["file_path"] = klicstudio_response["data"]["file_path"][0]
 
         return klicstudio_response
-            
+
     except Exception as e:
         ctx.error(f"上传文件到 KlicStudio 失败: {str(e)}")
         return {"error": 1, "msg": f"上传文件失败: {str(e)}", "data": None}
@@ -335,20 +335,20 @@ async def start_klicstudio_subtitle_task(
 
         if target_lang:
             payload["target_lang"] = target_lang
-        
+
         if payload["tts"] == 1: # 只有当 tts 实际要发送为 1 (启用) 时，才处理 tts 相关子参数
             if tts_voice_code is not None:
                 payload["tts_voice_code"] = tts_voice_code
             if tts_voice_clone_src_file_url:
                 payload["tts_voice_clone_src_file_url"] = tts_voice_clone_src_file_url
-        
+
         if vertical_major_title is not None:
             payload["vertical_major_title"] = vertical_major_title
         if vertical_minor_title is not None:
             payload["vertical_minor_title"] = vertical_minor_title
         if replace_words:
             payload["replace"] = replace_words
-            
+
         ctx.info(f"向 KlicStudio 启动字幕任务，参数: {payload}")
         response = await _klicstudio_request("POST", "/api/capability/subtitleTask", json=payload)
         klicstudio_response = response.json()
@@ -373,21 +373,21 @@ async def get_klicstudio_subtitle_task_details(ctx: Context, task_id: str) -> di
         ctx.info(f"查询 KlicStudio 字幕任务详情，Task ID: {task_id}")
         response = await _klicstudio_request("GET", f"/api/capability/subtitleTask?taskId={task_id}")
         klicstudio_response = response.json()
-        
+
         # 修改响应中的数据，添加完整的下载链接
         if klicstudio_response.get("error") == 0 and "data" in klicstudio_response:
             data_part = klicstudio_response["data"]
-            
+
             progress = data_part.get("process_percent")
             ctx.info(f"KlicStudio 任务 '{task_id}' 状态: progress {progress if progress is not None else '未知'}%")
-            
+
             # 确保 subtitle_info 中的下载链接是完整的 URL
             if "subtitle_info" in data_part and isinstance(data_part["subtitle_info"], list):
                 for item in data_part["subtitle_info"]:
                     if "download_url" in item and isinstance(item["download_url"], str) and not item["download_url"].startswith("http"):
                         relative_url = item["download_url"]
                         item["download_url"] = f"{KLICSTUDIO_BASE_URL.rstrip('/')}{relative_url}" if relative_url.startswith("/") else f"{KLICSTUDIO_BASE_URL.rstrip('/')}/{relative_url}"
-            
+
             # 确保 speech_download_url 是完整的 URL
             if "speech_download_url" in data_part and isinstance(data_part["speech_download_url"], str) and data_part["speech_download_url"] and not data_part["speech_download_url"].startswith("http"):
                 relative_url = data_part["speech_download_url"]
@@ -397,14 +397,14 @@ async def get_klicstudio_subtitle_task_details(ctx: Context, task_id: str) -> di
             if progress == 100:
                 if "potential_embedded_video_urls" not in data_part:
                     data_part["potential_embedded_video_urls"] = []
-                
+
                 # 横屏视频链接
                 h_embed_path = f"/api/file/tasks/{task_id}/output/horizontal_embed.mp4"
                 data_part["potential_embedded_video_urls"].append({
                     "name": "嵌入字幕的横屏视频 (可能存在)",
                     "download_url": f"{KLICSTUDIO_BASE_URL.rstrip('/')}{h_embed_path}"
                 })
-                
+
                 # 竖屏视频链接
                 v_embed_path = f"/api/file/tasks/{task_id}/output/vertical_embed.mp4"
                 data_part["potential_embedded_video_urls"].append({
@@ -412,9 +412,9 @@ async def get_klicstudio_subtitle_task_details(ctx: Context, task_id: str) -> di
                     "download_url": f"{KLICSTUDIO_BASE_URL.rstrip('/')}{v_embed_path}"
                 })
                 ctx.info(f"为已完成的任务 {task_id} 添加了推断的嵌入视频下载链接。")
-        
+
         return klicstudio_response
-    
+
     except Exception as e:
         error_msg = f"获取 KlicStudio 字幕任务详情失败 (ID: {task_id}): {str(e)}"
         ctx.error(error_msg)
@@ -434,12 +434,12 @@ async def fetch_klicstudio_file_as_text(ctx: Context, full_download_url: str) ->
     """
     try:
         ctx.info(f"准备从 KlicStudio 下载并获取文本内容: {full_download_url}")
-        
+
         # 这里不再需要 _klicstudio_request，因为它是完整的外部 URL
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.get(full_download_url)
             response.raise_for_status()
-        
+
         file_content_bytes = response.content
         # 尝试将内容解码为 UTF-8 文本，对于 SRT 等字幕文件通常是这样
         try:
@@ -470,7 +470,7 @@ async def fetch_klicstudio_file_as_text(ctx: Context, full_download_url: str) ->
         return {"error": 1, "msg": f"下载文件内容失败: {str(e)}", "data": None}
 
 # ===== 主程序入口 =====
-if __name__ == "__main__":
+def main():
     # 默认的 KlicStudio URL
     DEFAULT_KLICSTUDIO_URL = "http://127.0.0.1:8888"
 
@@ -509,11 +509,13 @@ if __name__ == "__main__":
     print(f"KlicStudio MCP 服务器启动中...")
     print(f"  将连接到 KlicStudio 服务于: {KLICSTUDIO_BASE_URL}")
     print(f"  MCP Transport 类型: {args.mcp_transport}")
-    
+
     if args.mcp_transport == "streamable-http":
         print(f"  MCP 服务将监听于: {args.mcp_host}:{args.mcp_port}/mcp")
         mcp.settings.host = args.mcp_host
         mcp.settings.port = args.mcp_port
-    
+
     mcp.run(transport=args.mcp_transport)
- 
+
+if __name__ == "__main__":
+    main()
